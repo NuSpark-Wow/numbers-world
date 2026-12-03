@@ -353,6 +353,32 @@ button.reel.out:disabled{opacity:.25}
 .ctr{text-align:center}
 .origin{background:rgba(255,200,61,.08);border:1px solid rgba(255,200,61,.35);border-radius:14px;padding:10px 14px;line-height:1.55}
 .origin .ol,.persp .ol{font:14px var(--big);color:var(--gold);margin-bottom:4px}
+.seen{background:rgba(62,224,208,.08);border:1px solid rgba(62,224,208,.3);border-radius:14px;padding:10px 14px;line-height:1.55}
+.seen .ol{font:14px var(--big);color:var(--teal);margin-bottom:4px}
+.mixup{background:rgba(255,170,60,.1);border:2px dashed #ffaa3c;border-radius:14px;padding:10px 14px;line-height:1.55}
+.mixup .ol{font:14px var(--big);color:#ffbf6b;margin-bottom:4px}
+.mchart{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.mchart .ol{font:14px var(--big);color:var(--gold);margin-bottom:8px}
+.bar{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;align-items:center;gap:10px;margin:7px 0;font-size:15px}
+.bar .bl{color:var(--soft);line-height:1.2}
+.bar .btr{height:18px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}
+.bar .btr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c5cc4,#a78bfa);transform-origin:left;animation:grow .6s ease both}
+.bar.hi .bl{color:var(--gold2);font-weight:700}
+.bar.hi .btr i{background:linear-gradient(90deg,var(--cherry),var(--gold))}
+.bar .bv{font-weight:700;min-width:54px;text-align:right}
+.bar.hi .bv{color:var(--gold)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.deeper{margin-top:14px;background:rgba(255,255,255,.04);border:2px solid var(--gold);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;animation:pop .35s ease}
+.deeper .dl{font:16px var(--big);color:var(--gold)}
+.dsec h3{margin:0 0 4px;font:600 18px Fredoka,system-ui,sans-serif;color:var(--gold2)}
+.dsec p{margin:0;line-height:1.6;font-size:16.5px}
+.related{margin-top:14px;text-align:center}
+.related .ol{font:14px var(--big);color:var(--gold);margin-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.chip{border:2px solid var(--gold);background:linear-gradient(170deg,#fffdf6,#fbf1dc);color:#2a1840;border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .15s}
+.chip:hover{transform:translateY(-2px)}
+.chip b{font:20px var(--big);color:var(--cherry2)}
+.chip span{font:600 13.5px Fredoka,system-ui,sans-serif;color:#4a3a5c;line-height:1.25}
 .persp{background:rgba(255,59,92,.08);border:1px solid rgba(255,59,92,.35);border-radius:14px;padding:10px 14px;line-height:1.55;font-weight:600}
 .persp .ol{color:var(--cherry)}
 /* ladders */
@@ -379,7 +405,7 @@ button.reel.out:disabled{opacity:.25}
 .testpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px;margin:16px auto 0}
 @media (max-width:760px){
   .ways,.testpick{grid-template-columns:1fr}
-  .doors,.cards,.lgrid{grid-template-columns:1fr 1fr}
+  .doors,.cards,.lgrid,.chips{grid-template-columns:1fr 1fr}
   .door{min-height:104px}
   .ladder{padding:6px 18px}
   .rung::before{left:-20px;width:18px}.rung::after{right:-20px;width:18px}
@@ -453,8 +479,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---------- the 20 doors ----------
 const DOORS = [
   ["🥛","Kitchen Measures","cups, pints, quarts, gallons, tablespoons, why a pint is 16 ounces"],
-  ["⚖️","Weight","ounces, pounds, tons, the troy ounce for gold, why pound is written lb"],
-  ["📏","Length and Distance","inches, feet, yards, miles, the nautical mile, why 5,280 feet"],
+  ["⚖️","Weight","ounces, pounds, tons, why pound is written lb, the troy ounce and carats for gold and diamonds, 14K vs 24K gold"],
+  ["📏","Length, Area and Distance","why 5,280 feet in a mile, the nautical mile, square feet and square footage of a home, acres, TV sizes measured on the diagonal, pizza sizes by area, roof pitch like 6/12, tire diameter"],
   ["⏰","Time","60 minutes, 24 hours, the 7-day week, leap years, time zones, a.m. and p.m."],
   ["⛅","Weather and Temperature","32°F, 98.6°, −40, Fahrenheit vs Celsius, chance of rain, dew point, wind chill, heat index, UV index, hurricane categories, barometric pressure"],
   ["🍳","In the Kitchen","microwave power levels, 350° oven, egg sizes, a dozen, fridge temperature"],
@@ -477,7 +503,7 @@ const ORIGIN = {
   science: ["🔬","Set by science"], history: ["📜","Handed down from history"], picked: ["✋","Someone just picked it"],
   culture: ["🌍","Comes from culture"], math: ["➗","Follows the math"]
 };
-const BANNER = [["🥛","Cups & Pints"],["👟","Shoe Sizes"],["💡","Watts"],["🌡️","32°F"],["⚓","Knots"],["💿","33⅓"]];
+const BANNER = [["🥛","Cups & Pints"],["👟","Shoe Sizes"],["💡","Watts"],["🌡️","32°F"],["⛽","Gallon of Gas"],["🪵","2×4"]];
 
 // ---------- Number Ladders (written in, no AI) ----------
 const LADDERS = [
@@ -727,15 +753,41 @@ function paintStory(s, req){
     <div class="ctr"><span class="badge ${esc(s.origin_type)}">${o[0]} ${esc(o[1])}</span></div>
     <div class="rgrid">${s.image ? `<div class="pic"><img src="${esc(s.image.src)}" alt="${esc(s.title)}" onerror="this.parentNode.remove()"><a href="${esc(s.image.link)}" target="_blank" rel="noopener">Picture: Wikipedia</a></div>` : ""}
       <div class="rtext"><div class="mean">${s.meaning}</div>
+        ${s.where_seen ? `<div class="seen"><div class="ol">🛒 Where you'll see it</div>${s.where_seen}</div>` : ""}
+        ${s.mixup ? `<div class="mixup"><div class="ol">⚠️ Don't mix it up with</div>${s.mixup}</div>` : ""}
         <div class="origin"><div class="ol">Where it came from</div>${s.origin}</div>
         <div class="persp"><div class="ol">📐 Put it in perspective</div>${s.perspective}</div>
+        ${chartHTML(s.chart)}
         <div class="wow"><div class="wl">Wow...Who Knew?</div>${s.fact}</div></div></div>
+    <div id="deeperBox"><div class="moves"><button class="go" id="deeperBtn">🔍 Go Deeper</button></div></div>
+    ${s.related && s.related.length ? `<div class="related"><div class="ol">🔗 Related numbers: tap one</div><div class="chips">${s.related.map((r, i) => `<button class="chip" data-r="${i}"><b>${esc(r.number)}</b><span>${esc(r.label)}</span></button>`).join("")}</div></div>` : ""}
     ${askBox(s.number, s.title + ". " + s.meaning + " " + s.origin)}
     <div class="moves">${d ? `<button class="go" id="backDoor">← Back to ${esc(d.name)}</button>` : ""}<button class="go red" id="another">🎲 Another one</button><button class="pill" id="allDoors">⌂ All doors</button></div></div>`;
   wireAsk();
+  $("deeperBtn").onclick = () => goDeeper(s);
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => { const r = s.related[+c.dataset.r]; showStory({ number:r.number, label:r.label, door:d }); });
   if (d) $("backDoor").onclick = () => openDoor(d);
   $("another").onclick = () => showStory({ door: d || pick(DOORS) });
   $("allDoors").onclick = goHome;
+}
+// a small bar chart comparing the number with its neighbors (only when the story has one)
+function chartHTML(c){
+  if (!c || !c.bars || !c.bars.length) return "";
+  const max = Math.max(...c.bars.map(b => b.value)) || 1;
+  const u = c.unit ? " " + esc(c.unit) : "";
+  return `<div class="mchart"><div class="ol">📊 ${esc(c.title)}</div>${c.bars.map((b, i) => `<div class="bar ${b.highlight ? "hi" : ""}"><span class="bl">${esc(b.label)}</span><span class="btr"><i style="width:${Math.max(3, b.value / max * 100)}%;animation-delay:${i * 90}ms"></i></span><span class="bv">${esc(fmt(b.value))}${c.unit === "%" ? "%" : u}</span></div>`).join("")}</div>`;
+}
+async function goDeeper(s){
+  const box = $("deeperBox"), tok = S.token;
+  box.innerHTML = loading("Mr. Paul is digging deeper…");
+  try {
+    const j = await api("deeper", { number:s.number, title:s.title, about:[s.meaning, s.where_seen, s.mixup, s.origin, s.perspective, s.fact].join(" ") }, 60000);
+    if (tok !== S.token) return;
+    box.innerHTML = `<div class="deeper"><div class="dl">🔍 Going deeper on ${esc(s.number)}</div>
+      ${(j.sections || []).map(x => `<div class="dsec"><h3>${esc(x.heading)}</h3><p>${x.text}</p></div>`).join("")}
+      ${(j.wows || []).map(w => `<div class="wow"><div class="wl">Wow...Who Knew?</div>${w}</div>`).join("")}</div>`;
+    say(`Here's the deeper story of <b>${esc(s.number)}</b>.`);
+  } catch(e){ if (tok !== S.token) return; box.innerHTML = `<div class="moves"><button class="go" id="deeperBtn">🔍 Try Go Deeper again</button></div>`; $("deeperBtn").onclick = () => goDeeper(s); toast(e.message); }
 }
 function errorPanel(e, retry){
   S.token++;
@@ -782,7 +834,7 @@ async function getQuestions(count, quick){
 }
 function startTest(kind){
   enter(kind === "clock" ? "Beat the Clock" : "Test Yourself");
-  S.test = kind; Object.assign(S, { qs:[], qi:0, score:0, streak:0, best:0, right:0, done:0, recap:[], cur:null, clockLeft:CLOCK, fetching:null });
+  S.test = kind; S.testId = (S.testId || 0) + 1; S.moreQ = null; Object.assign(S, { qs:[], qi:0, score:0, streak:0, best:0, right:0, done:0, recap:[], cur:null, clockLeft:CLOCK, fetching:null });
   paintStats();
   if (kind === "clock") clockIntro(); else roundStart();
 }
@@ -798,9 +850,12 @@ async function roundStart(){
   say("Loading your questions. Pick the right number off the reels!");
   $("stage").innerHTML = machineHTML(`<div class="reel">?</div><div class="reel">?</div><div class="reel">?</div>`) + loading("Loading the reels with everyday numbers…");
   spinReels(untilLeave(tok), { min: 0 }).catch(() => {});
-  try { S.qs = await getQuestions(ROUND); } catch(e){ if (tok === S.token) errorPanel(e, () => startTest("pick")); return; }
+  // load 4 fast, then the other 4 in the background while the visitor plays
+  try { S.qs = await getQuestions(4); } catch(e){ if (tok === S.token) errorPanel(e, () => startTest("pick")); return; }
   if (tok !== S.token) return;
   if (!S.qs.length) return errorPanel(new Error("No questions came back."), () => startTest("pick"));
+  const tid = S.testId;
+  S.moreQ = getQuestions(ROUND - S.qs.length).then(qs => { if (tid === S.testId) S.qs = S.qs.concat(qs).slice(0, ROUND); }).catch(() => {});
   S.token++; S.qi = 0; showQuestion();
 }
 function hintButtons(){
@@ -861,7 +916,7 @@ function pickAnswer(i){
   paintStats(); flashStat("Score");
   S.recap.push({ title:`${right ? "✅" : "❌"} ${esc(q.q)} <b>${esc(q.answer)}</b>`, body:`<b>Wow...Who Knew?</b> ${q.fact}` });
   say(right ? pick([`Nice! That's ${pts} point${pts === 1 ? "" : "s"}.`, "You know your numbers!", `Right on: +${pts}.`]) : pick(["Not this time, but now you know!", "Tricky one. Here's why.", "Most people miss that one. Here's the story."]));
-  const last = S.qi + 1 >= Math.min(ROUND, S.qs.length);
+  const last = S.qi + 1 >= ROUND;
   $("reveal").innerHTML = `<div class="reveal"><div class="verdict ${right ? "r" : "w"}">${right ? `Correct! +${pts}` : "The answer is…"}</div>
     <div class="num">${esc(q.answer)}${q.unit ? ` <span style="font-size:.4em">${esc(q.unit)}</span>` : ""}</div>
     <div class="rgrid">${q.image ? `<div class="pic"><img src="${esc(q.image.src)}" alt="" onerror="this.parentNode.remove()"><a href="${esc(q.image.link)}" target="_blank" rel="noopener">Picture: Wikipedia</a></div>` : ""}
@@ -869,7 +924,13 @@ function pickAnswer(i){
     ${askBox(q.answer, q.q + " Answer: " + q.answer + ". " + q.fact)}
     <div class="moves"><button class="go red" id="nextBtn">${last ? "🏁 See my score" : "Next question ➜"}</button></div></div>`;
   wireAsk();
-  $("nextBtn").onclick = () => { S.qi++; if (S.qi >= Math.min(ROUND, S.qs.length)) summary(); else { S.token++; scrollTop(); showQuestion(); } };
+  $("nextBtn").onclick = async () => {
+    S.qi++;
+    if (S.qi >= ROUND) return summary();
+    if (S.qi >= S.qs.length && S.moreQ) { const b = $("nextBtn"); b.disabled = true; b.textContent = "Loading the next numbers…"; await S.moreQ; }
+    if (S.qi >= S.qs.length) return summary();
+    S.token++; scrollTop(); showQuestion();
+  };
 }
 
 // ---------- Beat the Clock ----------
@@ -878,7 +939,7 @@ function clockIntro(){
   say("You've got 60 seconds. Tap the right reel as fast as you can!");
   $("stage").innerHTML = `<div class="panel"><div style="font-size:52px">⏱️</div><h2>Beat the Clock</h2><p>60 seconds. Each question spins up three numbers. Tap the right one for a point. Wrong answers don't cost you anything, so keep going!</p><div id="clockLoad">${loading("Loading the reels…")}</div><div class="moves"><button class="go big hide" id="goClock">▶ Start the clock</button></div></div>`;
   const tok = S.token;
-  getQuestions(20, true).then(qs => {
+  getQuestions(10, true).then(qs => {
     if (tok !== S.token) return;
     S.qs = qs; $("clockLoad").innerHTML = ""; $("goClock").classList.remove("hide"); $("goClock").onclick = runClock;
   }).catch(e => { if (tok === S.token) errorPanel(e, () => startTest("clock")); });
