@@ -2,6 +2,7 @@
 // Parts (POST JSON with "part"):
 //   door   { door:{ name, about }, avoid:[...] }                  -> { cards:[{ number, label }] }            (8 numbers behind a door)
 //   story  { number?, label?, door?:{ name, about }, typed?:bool } -> { ok, story:{...} | say }               (one number's story; typed = the search box)
+//   deeper { number, title, about }                               -> { sections:[{ heading, text }], wows:[2] } (Go Deeper button)
 //   quiz   { count, avoid:[...], quick, doors:[names] }            -> { questions:[{ q, answer, value, choices[3], unit, hints, fact, image }] }
 //   more   { number, about, ask }                                  -> { reply }                                (Ask Mr. Paul box)
 // Env: ANTHROPIC_API_KEY (required), CLAUDE_MODEL (writer, default Sonnet), CLAUDE_CHECK_MODEL (quick jobs, default Haiku)
@@ -49,8 +50,8 @@ async function tryTwice(fn, first, second) {
 }
 const clip = (s, n) => String(s == null ? "" : s).slice(0, n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// only <b> survives (bold keywords); everything else is plain text
-const safeHtml = (s, n) => clip(s, n || 900).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)b&gt;/g, "<$1b>");
+// only <b> and <i> survive (bold keywords, italics); everything else is plain text
+const safeHtml = (s, n) => clip(s, n || 900).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
 const avoidList = body => (Array.isArray(body.avoid) ? body.avoid : []).map(a => clip(a, 60)).slice(-150);
 const doorOf = d => d && d.name ? { name: clip(d.name, 60), about: clip(d.about, 300) } : null;
 function limited(req) {
@@ -107,7 +108,7 @@ async function door(body) {
       label: { type: "string", description: "What it is, 2-5 words (e.g. 'Oven temperature', 'Motor oil')" }
     }, required: ["number", "label"] } } }, required: ["cards"] } },
     `Door: ${d.name}. What lives here: ${d.about}
-Give 10 different numbers from this door that people see or use all the time but couldn't explain. Mix the well-known with the surprising.
+Give 10 different numbers from this door that people see or use all the time but couldn't explain. Mix the well-known with the surprising. Every card must be a different KIND of number: no plain unit conversions like '12 inches in a foot' or '3 feet in a yard' (those live in Number Ladders), and no two cards about the same thing. Stay inside this door's topic.
 Do NOT use these (already shown): ${avoid.join("; ") || "none"}.`,
     1200, j => Array.isArray(j.cards) && j.cards.length >= 4, m), MODEL, FAST);
   const seen = new Set(avoid.map(a => a.toLowerCase()));
@@ -125,9 +126,17 @@ Do NOT use these (already shown): ${avoid.join("; ") || "none"}.`,
 const STORY = {
   type: "object",
   properties: {
-    number: { type: "string", description: "The number the way people see it, max 10 characters" },
+    number: { type: "string", description: "The number the way people actually see it on a label, tag, sign or screen, max 10 characters (e.g. '1 carat', not '0.2 g'; '14K'; '5W-30')" },
     title: { type: "string", description: "What it is, 3-8 words (e.g. 'Microwave power level 5')" },
-    meaning: { type: "string", description: "What the number really means, 2-3 sentences of plain English. Put 1-2 key words in <b>bold</b> with a quick plain-English definition." },
+    meaning: { type: "string", description: "What the number really means, 3-4 sentences of plain English. Put 1-2 key words in <b>bold</b> with a quick plain-English definition." },
+    where_seen: { type: "string", description: "Where you'll see it in everyday life: one sentence listing 2-4 real places (e.g. 'On a jewelry tag, a ring appraisal and a diamond certificate.')" },
+    mixup: { type: "string", description: "Don't mix it up with: if this number has a common look-alike or twin people confuse it with, explain the difference in 1-2 sentences (e.g. carat vs karat, watts vs lumens, APR vs APY). Otherwise ''" },
+    related: { type: "array", items: { type: "object", properties: { number: { type: "string", description: "max 10 characters, the way people see it" }, label: { type: "string", description: "2-5 words" } }, required: ["number", "label"] }, description: "Exactly 4 related everyday numbers a curious person would want to look up next (e.g. for 1 carat: 14K, 18K, 24K, .925 sterling)" },
+    chart: { type: "object", description: "A small comparison chart ONLY when this number has natural neighbors to compare on one scale (e.g. 10K/14K/18K/24K gold purity in %, lumens for 40W/60W/75W/100W bulbs, decibels of a whisper vs conversation vs lawn mower vs concert). If there is no natural comparison, give an empty bars list.", properties: {
+      title: { type: "string", description: "Short chart title, e.g. 'How pure is the gold?'" },
+      unit: { type: "string", description: "Unit shown after each value, e.g. '%', 'lumens', 'dB'" },
+      bars: { type: "array", items: { type: "object", properties: { label: { type: "string", description: "1-3 words" }, value: { type: "number" }, highlight: { type: "boolean", description: "true only for the bar that is this number" } }, required: ["label", "value", "highlight"] }, description: "Exactly 4 or 6 bars with true, typical values, or an empty list" }
+    }, required: ["title", "unit", "bars"] },
     origin_type: { type: "string", enum: ORIGINS, description: ORIGIN_HELP },
     origin: { type: "string", description: "Where the number came from, 1-2 sentences" },
     perspective: { type: "string", description: "Put it in perspective: one short line that makes it real (e.g. 'A 2×4 is really 1½ by 3½ inches.')" },
@@ -135,11 +144,33 @@ const STORY = {
     wiki: { type: "string", description: "The exact English Wikipedia article title for the subject (a thing, not a person), or ''" },
     kind: { type: "string", enum: ["person", "place", "thing", "animal", "event", "other"] }
   },
-  required: ["number", "title", "meaning", "origin_type", "origin", "perspective", "fact", "wiki", "kind"]
+  required: ["number", "title", "meaning", "where_seen", "mixup", "related", "origin_type", "origin", "perspective", "fact", "wiki", "kind"]
 };
+function cleanChart(c) {
+  if (!c || !Array.isArray(c.bars)) return null;
+  let bars = c.bars.filter(b => b && b.label && isFinite(Number(b.value)) && Number(b.value) >= 0).map(b => ({ label: clip(b.label, 30), value: Number(b.value), highlight: !!b.highlight }));
+  if (bars.length >= 6) bars = bars.slice(0, 6); else if (bars.length >= 4) bars = bars.slice(0, 4); else return null;
+  if (!bars.some(b => b.value > 0)) return null;
+  return { title: clip(c.title, 70), unit: clip(c.unit, 20), bars };
+}
+// a quick second reader checks the chart numbers; a chart that fails is dropped
+async function checkChart(st) {
+  if (!st.chart) return;
+  try {
+    const chk = await callTool(
+      `You are a strict fact-checker for a family-friendly numbers website. Decide if a small comparison chart is correct: every value is true or a fair typical value, the labels match the values, and the highlighted bar is the number the story is about. When in doubt, say not ok.`,
+      { name: "chart_check", description: "Is the chart correct?", input_schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] } },
+      `Story: ${st.number} (${st.title})\nChart: ${st.chart.title} (${st.chart.unit})\n` + st.chart.bars.map(b => `- ${b.label}: ${b.value}${b.highlight ? " [highlighted]" : ""}`).join("\n"),
+      200, j => typeof j.ok === "boolean", FAST);
+    if (!chk.ok) st.chart = null;
+  } catch (e) { console.error("chart check skipped:", e.message); }
+}
 function cleanStory(x) {
   return {
-    number: clip(x.number, 12), title: clip(x.title, 90), meaning: safeHtml(x.meaning, 700),
+    number: clip(x.number, 12), title: clip(x.title, 90), meaning: safeHtml(x.meaning, 900),
+    where_seen: safeHtml(x.where_seen, 300), mixup: safeHtml(x.mixup || "", 400),
+    chart: cleanChart(x.chart),
+    related: (Array.isArray(x.related) ? x.related : []).filter(r => r && r.number).slice(0, 4).map(r => ({ number: clip(r.number, 12), label: clip(r.label, 50) })),
     origin_type: ORIGINS.includes(x.origin_type) ? x.origin_type : "history", origin: safeHtml(x.origin, 400),
     perspective: safeHtml(x.perspective, 240), fact: safeHtml(x.fact, 500), wiki: clip(x.wiki, 120), kind: x.kind
   };
@@ -156,11 +187,28 @@ async function story(body) {
       say: { type: "string", description: "If not ok: one friendly sentence from Mr. Paul suggesting a number to try instead" },
       story: STORY
     }, required: ["ok"] } },
-    ask, 1600, j => typeof j.ok === "boolean" && (!j.ok || (j.story && j.story.number && j.story.meaning)), m), MODEL, FAST);
+    ask, 2800, j => typeof j.ok === "boolean" && (!j.ok || (j.story && j.story.number && j.story.meaning)), m), MODEL, FAST);
   if (!out.ok) return { ok: false, say: clip(out.say || "Let's try a different number. How about 5W-30 or SPF 30?", 200) };
   const s = cleanStory(out.story);
-  await addImages([s]);
+  await Promise.all([addImages([s]), checkChart(s)]);
   return { ok: true, story: s };
+}
+
+// ---------- Go Deeper: the story at double length ----------
+async function deeper(body) {
+  const num = clip(body.number, 30), title = clip(body.title, 90), about = clip(String(body.about || "").replace(/<\/?[bi]>/g, ""), 1500);
+  const out = await tryTwice(m => callTool(`${VOICE}\n${SAFE}`,
+    { name: "deeper", description: "More of one number's story", input_schema: { type: "object", properties: {
+      sections: { type: "array", items: { type: "object", properties: { heading: { type: "string" }, text: { type: "string", description: "3-5 sentences of plain English, 1-2 key words in <b>bold</b> with a quick plain-English definition" } }, required: ["heading", "text"] },
+        description: "Exactly 4 sections, in this order: 'The fuller story' (more history, who and when), 'How it's measured or set' (who decides it today and how), 'More places it shows up' (everyday examples), 'Fun ways to remember it'" },
+      wows: { type: "array", items: { type: "string" }, description: "Exactly 2 more 'Wow...Who Knew?' facts, 1-2 sentences each, different from what was already said" }
+    }, required: ["sections", "wows"] } },
+    `Go deeper on: ${num} (${title}). What the visitor already read: ${about}\nAdd new detail; don't repeat what they already read.`,
+    2500, j => Array.isArray(j.sections) && j.sections.length >= 2, m), MODEL, FAST);
+  return {
+    sections: out.sections.slice(0, 4).map(x => ({ heading: clip(x.heading, 60), text: safeHtml(x.text, 1000) })),
+    wows: (Array.isArray(out.wows) ? out.wows : []).slice(0, 2).map(w => safeHtml(w, 400))
+  };
 }
 
 // ---------- Test Yourself ----------
@@ -254,6 +302,7 @@ module.exports = async (req, res) => {
   try {
     if (body.part === "door") return res.json(await door(body));
     if (body.part === "story") return res.json(await story(body));
+    if (body.part === "deeper") return res.json(await deeper(body));
     if (body.part === "quiz") return res.json(await quiz(body));
     if (body.part === "more") return res.json(await more(body));
     return res.status(400).json({ error: "unknown_part" });
