@@ -244,6 +244,7 @@ const QUIZ_TOOL = {
 };
 function rangeHint(v) {
   if (!isFinite(v)) return "";
+  if (v < 0) return "It's below zero!";
   if (v < 1 && v > 0) return "It's less than 1. Think fraction!";
   const steps = [10, 25, 50, 100, 250, 500, 1000, 5000, 10000, 100000, 1e6, 1e9];
   const hi = steps.find(s => v < s);
